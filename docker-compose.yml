@@ -1,0 +1,52 @@
+version: '3.9'
+
+services:
+  postgres:
+    container_name: postgres
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_USER: postgres # << Alterar para o usuário que vc definiu durante a instalação do Postgres
+      POSTGRES_PASSWORD: minhaSenhaSuperSecreta123 # << Alterar para a senha que vc definiu pra esse usuário durante a instalação do Postgres
+      POSTGRES_DB: tarefasdb # << Alterar para o nome do banco de dados que vc definiu durante a instalação do Postgres
+    ports:
+      - "5432:5432"
+    networks:
+      - trabalho-docker-network
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  backend:
+    container_name: backend
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+    networks:
+      - trabalho-docker-network
+    env_file:
+      - ./backend/.env
+    depends_on:
+      - postgres
+
+  frontend:
+    container_name: frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    networks:
+      - trabalho-docker-network
+    depends_on:
+      - backend
+    environment:
+      - VITE_API_URL=http://backend:3001
+
+networks:
+  trabalho-docker-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
